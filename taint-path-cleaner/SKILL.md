@@ -153,8 +153,21 @@ description: 使用命令 /taint-path-cleaner 触发。当 taint-tree-checker �
 | 魔数/签名校验 | `if (hdr->magic != EXPECTED) return;` | 拒绝非预期数据 |
 | 长度交叉校验 | `if (hdr->len != computed_len) return;` | 长度一致性验证 |
 | 前置空指针检查 | `if (ptr == NULL) return -EINVAL;` 在同一基本块内的后续使用 | 已检查的指针在同一作用域内安全使用 |
+| .at() 访问 | `v.at(idx)` | 越界抛 out_of_range，阻断越界读写的发生；除非捕获后仍以原值使用，否则视为已校验 |
+| 异常拒绝分支 | `try{...}catch(std::out_of_range&){return;}` | catch 内拒绝使用→校验成立；catch 内继续使用污点→按未校验复核 |
+| 范围钳制 | `idx = std::clamp(idx, 0, MAX-1)` | 显式限制取值范围 |
+| size() 比较 | `if (idx < v.size()) v[idx]` | 上界校验；须核查符号性/宽度（负数与无符号比较陷阱） |
+| dynamic_cast + 判空 | `if (D* d = dynamic_cast<D*>(base))` | 类型校验成立→类型混淆不成立；失败分支未处理时不构成校验 |
+| 类不变量校验 | 构造/Setter 中校验成员 | 仅在成员此后不被污点改写时成立；成员可被外部直接改写时无效 |
+| 断言有效性（C++） | `assert(idx < MAX)` | 仅当可确认 NDEBUG 未定义（源码宏或 macro.json）时视为校验；无法排除 NDEBUG 时不计为有效校验 |
 
 若发现 checker 遗漏了有效校验，该漏洞按误报处理。
+
+**补充复核原则（C/C++ 通用）：**
+
+- **复制语义**：隐式/默认整体复制时全部成员污点随复制传递；类自定义拷贝构造/赋值按实现逐字段判定，不得默认"整体复制=全部成员污点"。
+- **override 独立**：基类方法内的校验不代表派生 override 内的校验，每个 override 独立判定。
+- **引用别名**：经引用写入影响调用方对象；校验作用于副本不覆盖原对象。
 
 ### 4.3 安全影响真实性
 
