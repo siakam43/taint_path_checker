@@ -284,6 +284,10 @@ description: 使用命令 /taint-tree-checker 触发。分析C/C++语言函数�
 | 污点控制字符串拷贝长度 `strncpy(dst, src, tainted_n)` | 字符串越界 |
 | 污点作指针偏移 `ptr + tainted_offset` | 任意地址访问 |
 | 污点控制循环边界 `for(i=0; i<tainted; i++)` | 循环体内越界 |
+| 容器下标 `v[tainted_idx]`（vector/array/string） | `operator[]` 不做边界检查→OOB |
+| 容器长度操作 `std::copy_n(src, tainted_n, dst)`、`fill_n/assign(tainted_n)` | 污点控制拷贝/填充长度→堆/栈溢出 |
+| 查找结果未判 `pos = s.find(x); buf[pos]` | npos = size_t(-1)，未检查即作索引→OOB |
+| 构造传入长度 `std::string s(tainted_ptr, tainted_len)` | 长度污点→越界读 |
 
 #### 指针危险使用
 
@@ -292,6 +296,8 @@ description: 使用命令 /taint-tree-checker 触发。分析C/C++语言函数�
 | 污点指针解引用 `*tainted_ptr` | 任意地址读写 |
 | 污点作函数指针 `tainted_func()` | 任意代码执行 |
 | 返回值未判空 `ptr = func(tainted); ... *ptr` | 空指针解引用 |
+| 污点对象指针虚调用 `tainted_obj->virt_method()` | 对象内存受污点控制（共享内存/DMA）时 vtable 劫持→任意代码执行 |
+| 污点控制 delete `delete list[tainted_idx]`、`delete tainted_ptr` | 非预期对象释放→UAF/DF |
 
 #### 整数安全
 
@@ -349,6 +355,12 @@ description: 使用命令 /taint-tree-checker 触发。分析C/C++语言函数�
 | 返回值检查 | `if (copy_from_user(...)!=0) return -EFAULT;` | 失败返回，间接确保数据完整 |
 | 位运算掩码 | `val = tainted & 0xFF;` | 高位截断，隐式限制取值范围 |
 | 类型窄化 | `uint8_t v = tainted_uint32;` | 截断至0~255，**非可靠校验**，仅作为缓解因素 |
+| .at() 访问 | `v.at(idx)` | 越界抛 out_of_range，未捕获即中止使用→内存安全层面视同已校验 |
+| 异常拒绝分支 | `try{...}catch(std::out_of_range&){return;}` | catch 内拒绝使用→校验成立；若 catch 内继续使用污点→重新追踪 |
+| 范围钳制 | `idx = std::clamp(idx, 0, MAX-1)` | 显式限制取值范围 |
+| size() 比较 | `if (idx < v.size()) v[idx]` | 上界校验（须按 5.4 检查符号性/宽度） |
+| dynamic_cast + 判空 | `if (D* d = dynamic_cast<D*>(base))` | 类型校验→类型混淆排除 |
+| 类不变量校验 | 构造/Setter 中校验成员 | 构造时校验且成员之后不被污点改写→使用点已校验；成员可被外部直接改写时无效 |
 
 #### 结构体成员校验分析
 
@@ -379,6 +391,7 @@ description: 使用命令 /taint-tree-checker 触发。分析C/C++语言函数�
 | 只查下界不查上界 | `if (idx < 0) return; buf[idx]` | idx 取极大值 |
 | 边界差一 | `if (idx <= BUF_SIZE)` | idx == BUF_SIZE 越界一元素 |
 | 校验常量与实际不一致 | `if (len < 64)` 但缓冲区为 32 | 硬编码错误常量 |
+| 断言被编译移除 | `assert(idx < MAX)` 且编译配置定义了 NDEBUG | assert 为空操作，不构成有效校验；结合源码宏与 macro.json 判定，无法确认生效时不计为有效校验 |
 
 #### ② 整数溢出/类型混淆绕过
 
@@ -398,6 +411,10 @@ description: 使用命令 /taint-tree-checker 触发。分析C/C++语言函数�
 | 校验副本但使用原始值 | `safe = v; if (safe<MAX); use(v)` | v 经别名在校验后被修改 |
 | 校验时机在使用之后 | 先 `buf[idx]` 后 `if (idx>=MAX)` | 校验晚于危险使用 |
 | 部分校验 | 校验 `len` 不校验 `off`，使用 `buf[off+len]` | off 独立控制 |
+| 校验与实际访问方式不一致 | 校验用 `v.at(i)`，危险使用 `v[i]` | 校验不覆盖使用点 |
+| override 校验不一致 | 基类方法校验后调用虚函数，某 override 内未校验直接使用 | 按每个 override 独立判定 |
+| 校验后容器状态改变 | 校验 `idx < v.size()` 后 `resize()/clear()`，再 `v[idx]` | 旧校验失效 |
+| 模板特化差异 | 主模板有校验，某特化版本无校验 | 按实际特化版本判定 |
 
 与 5.2 整数安全模式的交叉验证：校验通过后仍进入 5.2 中"污点参与乘法/加法"等危险模式时，按本节检查运算是否使校验失效。
 
