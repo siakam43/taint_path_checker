@@ -1,0 +1,7 @@
+{
+    "bus_driver$cpp02": [
+        [
+            {"func": "bus_driver", "file": "test_fixtures/cpp_virtual_repair/test.cpp", "begin_line": "45"}
+        ]
+    ]
+}
