@@ -1,0 +1,29 @@
+{
+    "cpp_entry$cpp01": [
+        [
+            {"func": "cpp_entry", "file": "test_fixtures/cpp_tree_test/test.cpp", "begin_line": "57",
+             "calls": [{"callee": "SpiBus::transfer", "line": "60", "taint_args": ["len"]}]},
+            {"func": "SpiBus::transfer", "file": "test_fixtures/cpp_tree_test/test.cpp", "begin_line": "29"}
+        ],
+        [
+            {"func": "cpp_entry", "file": "test_fixtures/cpp_tree_test/test.cpp", "begin_line": "57",
+             "calls": [{"callee": "UartBus::transfer", "line": "61", "taint_args": ["len"]}]},
+            {"func": "UartBus::transfer", "file": "test_fixtures/cpp_tree_test/test.cpp", "begin_line": "34"}
+        ],
+        [
+            {"func": "cpp_entry", "file": "test_fixtures/cpp_tree_test/test.cpp", "begin_line": "57",
+             "calls": [{"callee": "Sensor::process", "line": "62", "taint_args": ["idx"]}]},
+            {"func": "Sensor::process", "file": "test_fixtures/cpp_tree_test/test.cpp", "begin_line": "45"}
+        ],
+        [
+            {"func": "cpp_entry", "file": "test_fixtures/cpp_tree_test/test.cpp", "begin_line": "57",
+             "calls": [{"callee": "Sensor::run", "line": "63", "taint_args": [], "taint_via": "receiver member m_idx"}]},
+            {"func": "Sensor::run", "file": "test_fixtures/cpp_tree_test/test.cpp", "begin_line": "49"}
+        ],
+        [
+            {"func": "cpp_entry", "file": "test_fixtures/cpp_tree_test/test.cpp", "begin_line": "57",
+             "calls": [{"callee": "bump_ref", "line": "64", "taint_args": ["v"]}]},
+            {"func": "bump_ref", "file": "test_fixtures/cpp_tree_test/test.cpp", "begin_line": "53"}
+        ]
+    ]
+}
