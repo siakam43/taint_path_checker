@@ -79,6 +79,7 @@ description: 使用命令 /taint-path-cleaner 触发。当 taint-tree-checker �
 - 未初始化内存访问（Uninitialized memory access）
 - 整数溢出/下溢（Integer overflow/underflow）
 - 格式化字符串漏洞（Format string vulnerabilities）
+- 控制流劫持/任意代码执行（含 vtable 劫持、函数指针/虚调用劫持）
 
 ### 3.2 排除清单
 
@@ -104,6 +105,8 @@ description: 使用命令 /taint-path-cleaner 触发。当 taint-tree-checker �
   2. 快速验证代码实际行为是否与类型标签一致。
   3. 若代码行为确实属于 3.2 排除类型 → 判定为误报，记录至 FPs/TAINT-{VulnID}.md。
   4. 若代码行为实际匹配 3.1 中的类型（如 checker 标为"内存泄漏"但代码实际为释放后使用）→ 以实际行为重新归类，进入第四章深度复核。
+
+报告中"vtable 劫持/Code Execution"等 C++ 类型标签按 3.1 的"控制流劫持/任意代码执行"归类；标签与代码实际行为不一致时，以代码行为为准。
 
 ---
 
