@@ -211,11 +211,11 @@ C++ 调用树由上级目录的 `taint_path_walker` skill 生成（输出 `<proj
   3. 容器下标：污点索引作 `v[i]`（报）与 `v.at(i)`（不报），验证 5.2/5.3 区分；
   4. 类外成员函数：污点传入类外定义的成员函数并继续传播，验证类外定义定位与补链。
 - `cpp01.json`：按上游实际输出形态构造——入口与链元素使用全限定名，链元素携带 `calls` 字段——验证附加字段忽略、限定名处理与多链判定。
-- 预期结果 `.ethunter_out/taint-tree-checker/cpp01_result.md`、`cpp01_tree_fixed.json`，`git add -f` 入库。
+- 预期结果 `.ethunter_out/taint-tree-checker/cpp01_result.md`（输入树完整，无修复树），`git add -f` 入库。
 
 **2. `test_fixtures/cpp_virtual_repair/`（虚拟分发兜底 + 树修复）**
 
-- `vt.cpp`：基类虚函数 + 多个 override（至少一个无校验漏洞）。
+- `test.cpp`：基类虚函数 + 多个 override（至少一个无校验漏洞）。
 - `cpp02.json`：树只含 `[入口, 分发点]` 短链，迫使 skill 自行枚举 override、补链并落盘修复树（与 `fanout01` 的 C 回调扇出形成对应验证）。
 - 预期结果 `.ethunter_out/taint-tree-checker/cpp02_result.md`、`cpp02_tree_fixed.json`。
 
